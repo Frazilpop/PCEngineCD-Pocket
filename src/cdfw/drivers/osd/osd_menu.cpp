@@ -64,7 +64,8 @@ void osd_display_info(){
     OsdClear();
     beat++;
     // G: the commands to the Pocket asked again by the bridge's watchdog (core_bridge_cmd.v)
-    sprintf (s, "S:%c R:%d T:%d K:%d %c B:%d G:%d", drive_trace.stage, drive_trace.resets, cue.TrackCount(), drive_trace.bios_size / 1024, drive_trace.hucard ? 'H' : drive_trace.bios_us ? 'U' : 'J', beat, card_asked_again);
+    // K: the system card's size in K, a "c" after it when it was read from common
+    sprintf (s, "S:%c R:%d T:%d K:%d%s %c B:%d G:%d", drive_trace.stage, drive_trace.resets, cue.TrackCount(), drive_trace.bios_size / 1024, drive_trace.bios_common ? "c" : "", drive_trace.hucard ? 'H' : drive_trace.bios_us ? 'U' : 'J', beat, card_asked_again);
     OsdWrite(s);
     OsdUpdate(2);
     OsdClear();

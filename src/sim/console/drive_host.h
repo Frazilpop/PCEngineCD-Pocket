@@ -19,11 +19,13 @@ typedef struct {
 	bool bios_us;
 	bool hucard;
 	uint32_t bios_error;
+	bool bios_common;
 	uint32_t park_asks, parks, park_missed, park_late, wait_max, restores, restore_refused;
 } drive_trace_t;
 extern drive_trace_t drive_trace;
 
 uint32_t RISCGetTimer2(uint32_t fraction);
+void riscusleep(uint32_t us);	// drive.cpp: time on the console's clock
 // a save state's drive block, as main.cpp reads and writes it for the state file: 2K of its
 // own, or with --pocket the MPU's RAM from 0xF000 in the bridge's model
 extern uint8_t *sim_drive_block;

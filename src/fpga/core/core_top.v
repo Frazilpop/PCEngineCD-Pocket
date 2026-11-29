@@ -774,6 +774,11 @@ MPU_AFP_CORE #(
 	 
 	 );
 
+  // CORE_OUTPUT[6]: the firmware reading the system card from common to 0x10000000 when the
+  // core's own folder has none (app/pcecd.cpp's pcecd_bios_common), the console held in reset.
+  // Its words come through the same loader as the Pocket's own load, and the load is up over
+  // the whole read, so main.sv's write address and state_engine.sv's size and sum start at its
+  // rise as they do for the Pocket's.
   wire ioctl_download_s;
   wire hucard_download_s;
   synch_3 hucard_download_sync (hucard_download, hucard_download_s, clk_mem_85_91);
@@ -783,7 +788,7 @@ MPU_AFP_CORE #(
   synch_3 #(
       .WIDTH(3)
   ) download_s (
-      {ioctl_download, save_download, is_sgx},
+      {ioctl_download | CORE_OUTPUT[6], save_download, is_sgx},
       {ioctl_download_s, save_download_s, is_sgx_s},
       clk_mem_85_91
   );
@@ -1434,15 +1439,16 @@ endmodule
 
 // The system card's load. The Pocket looks for a slot's file by its one `filename`
 // (it was seen to pass over `alternate_filenames`), so each of the five system cards has
-// a slot in the core's own folder (1, 5 to 8) and one in common (4, 9 to 12), where they
-// were kept before 1.2.3, all to the same address. The best slot loaded wins whatever
-// order the Pocket loads them in: the core's folder before common, and in each the
-// order of data.json, 3.0 Japanese first. A slot is taken only while none better has been
-// seen (a worse one later is dropped, as main.sv writes nothing while no load is up), and
-// when one system card's load follows another's the load drops for 8 clocks of 74 MHz
-// (five of main.sv's 43 MHz), so main.sv's write address and state_engine.sv's size and
-// sum start again at its rise. The firmware reads the same slot for the card's region
-// (app/pcecd.cpp's bios_slot, the same order).
+// a slot in the core's own folder (1, 5 to 8), all to the same address. The best slot
+// loaded wins whatever order the Pocket loads them in, data.json's order, 3.0 Japanese
+// first. A slot is taken only while none better has been seen (a worse one later is
+// dropped, as main.sv writes nothing while no load is up), and when one system card's load
+// follows another's the load drops for 8 clocks of 74 MHz (five of main.sv's 43 MHz), so
+// main.sv's write address and state_engine.sv's size and sum start again at its rise. The
+// firmware reads the same slot for the card's region (app/pcecd.cpp's bios_slot, the same
+// order). Common's slots (4, 9 to 12) were taken out for 1.2.4: Pupdate fills every slot
+// that names a file, so they put a second copy of each card in common, and the firmware
+// reads common's itself when none of these is loaded (CORE_OUTPUT[6], above).
 module syscard_slots (
     input  wire        clk,
     input  wire [15:0] wr_id,
@@ -1456,11 +1462,6 @@ module syscard_slots (
       16'd6:  rank = 4'd3;
       16'd7:  rank = 4'd4;
       16'd8:  rank = 4'd5;
-      16'd4:  rank = 4'd6;
-      16'd9:  rank = 4'd7;
-      16'd10: rank = 4'd8;
-      16'd11: rank = 4'd9;
-      16'd12: rank = 4'd10;
       default: rank = 4'd0;
     endcase
   endfunction

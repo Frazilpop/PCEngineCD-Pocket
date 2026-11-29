@@ -165,6 +165,16 @@ uint32_t dataslot_size_or_0(uint16_t slot) { return slots[slot].size; }	// a slo
 uint32_t dataslot_read(uint16_t slot, uint32_t address, uint32_t offset, uint32_t length)
 {
 	if (!slots[slot].f) return 1;
+	if ((address >> 28) == 1) {
+		// to the system card's loader (core_top.v's data loader at 0x1): the words to main.sv
+		// as the Pocket's bridge writes them, after the card's time
+		bridge_wait();
+		std::vector<uint8_t> b(length);
+		read_file(slot, offset, b.data(), length);
+		sim_tick(read_clocks(length));
+		sim_card_words(b.data(), length);
+		return 0;
+	}
 	bridge_start(slot, address, offset, length);
 	bridge_wait();
 	return 0;
@@ -354,6 +364,15 @@ static uint32_t env_or(const char *name, uint32_t dflt)
 	return v ? (uint32_t)atoi(v) : dflt;
 }
 
+void riscusleep(uint32_t us) { sim_tick(us * CLOCKS_PER_US); }
+void core_set_syscard_load(bool on) { sim_syscard_load(on); }
+
+void drive_bios_common()
+{
+	pcecd_bios_common();
+	drive_log(drive_trace.bios_common ? "the system card read from common" : "no system card read from common");
+}
+
 bool drive_hucard_detect()
 {
 	bool h = pcecd_hucard_detect();
@@ -369,7 +388,8 @@ void drive_open(const char *card, const char *cue, const char *out_dir)
 	fw_print = getenv("SIM_FW_PRINT");
 	read_early = getenv("SIM_READ_EARLY");
 	log_file = fopen((std::string(out_dir) + "/drive.log").c_str(), "w");
-	if (!open_slot(1, card)) {
+	// "none": no system card in the core's own folder, so the firmware looks in common
+	if (strcmp(card, "none") && !open_slot(1, card)) {
 		fprintf(stderr, "can't read the system card %s\n", card);
 		exit(2);
 	}
@@ -430,7 +450,8 @@ void drive_close()
 
 void drive_summary(char *json, int size)
 {
-	snprintf(json, size, "{\"stage\":\"%c\",\"resets\":%u,\"commands\":%u,\"sectors\":%u,\"tracks\":%d,\"region_us\":%s,\"loaded\":%s,\"error\":%d}",
+	snprintf(json, size, "{\"stage\":\"%c\",\"resets\":%u,\"commands\":%u,\"sectors\":%u,\"tracks\":%d,\"region_us\":%s,\"loaded\":%s,\"error\":%d,\"card_size\":%u,\"card_common\":%s}",
 		drive_trace.stage, drive_trace.resets, drive_trace.commands, drive_trace.data_ends, cue.TrackCount(),
-		bios_us ? "true" : "false", cue.loaded ? "true" : "false", file_error_code);
+		bios_us ? "true" : "false", cue.loaded ? "true" : "false", file_error_code, drive_trace.bios_size,
+		drive_trace.bios_common ? "true" : "false");
 }

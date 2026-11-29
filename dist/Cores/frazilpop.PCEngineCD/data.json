@@ -90,66 +90,6 @@
 	"size_maximum": "0x40000"
 	},
 	{
-	"name": "System Card 3.0 JP (common)",
-	"id": 4,
-	"required": false,
-	"filename": "bios_3_0_jap.pce",
-	"extensions": [
-		"pce"
-		],
-	"parameters": "0x00000008",
-	"address": "0x10000000",
-	"size_maximum": "0x40000"
-	},
-	{
-	"name": "System Card 3.0 US (common)",
-	"id": 9,
-	"required": false,
-	"filename": "bios_3_0_usa.pce",
-	"extensions": [
-		"pce"
-		],
-	"parameters": "0x00000008",
-	"address": "0x10000000",
-	"size_maximum": "0x40000"
-	},
-	{
-	"name": "System Card 2.0 US (common)",
-	"id": 10,
-	"required": false,
-	"filename": "bios_2_0_usa.pce",
-	"extensions": [
-		"pce"
-		],
-	"parameters": "0x00000008",
-	"address": "0x10000000",
-	"size_maximum": "0x40000"
-	},
-	{
-	"name": "System Card 2.0 JP (common)",
-	"id": 11,
-	"required": false,
-	"filename": "bios_2_0_jap.pce",
-	"extensions": [
-		"pce"
-		],
-	"parameters": "0x00000008",
-	"address": "0x10000000",
-	"size_maximum": "0x40000"
-	},
-	{
-	"name": "System Card 1.0 JP (common)",
-	"id": 12,
-	"required": false,
-	"filename": "bios_1_0_jap.pce",
-	"extensions": [
-		"pce"
-		],
-	"parameters": "0x00000008",
-	"address": "0x10000000",
-	"size_maximum": "0x40000"
-	},
-	{
 	"name": "MPU Bios",
 	"id": 3,
 	"required": true,

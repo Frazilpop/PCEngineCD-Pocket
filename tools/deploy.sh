@@ -13,7 +13,8 @@
 # The games and the system cards are the card's own: the games in Assets/pcecd/common,
 # which every PC Engine CD core reads, the system card in Assets/pcecd/frazilpop.PCEngineCD
 # (slots 1 and 5 to 8, core-specific, so it isn't listed beside the HuCards) or, as before
-# 1.2.3, in common (slots 4 and 9 to 12), and Mazamars312's core stays as it was beside this one. Nothing there
+# 1.2.3, in common, which the firmware reads itself when the core's folder has none (its names
+# the same five), and Mazamars312's core stays as it was beside this one. Nothing there
 # is moved, written over or added; a card with no system card in either is warned of. Platforms/pcecd.json is copied only
 # when the card has none, and so is its image until the banner has been made
 # (art/pcecd-banner.png); from then on the image goes on whenever the card's differs,
@@ -21,7 +22,11 @@
 #
 # A bitstream older than BITSTREAM_NOT_BEFORE isn't deployed: each Mac builds its
 # own, so one can have this firmware and a bitstream from before a change between
-# the two. Set it when such a change goes in. The last, 18 Nov 2026 at 13:20: HuCards,
+# the two. Set it when such a change goes in. The last, 29 Nov 2026 at 06:50: the system
+# card from common read by this firmware into the SDRAM under CORE_OUTPUT[6], as data.json no
+# longer has common's slots; with an older bitstream the read reaches nothing, and a card with
+# the system card in common only gives a black screen. Before it, 20 Nov 2026 at 19:00: a slot
+# for each card's name. Before that, 18 Nov 2026 at 13:20: HuCards,
 # slot 100 loaded by the Pocket into the SDRAM beside the system card and CORE_OUTPUT[5]
 # choosing it; with an older bitstream a HuCard's file never reaches the SDRAM. Before
 # it, 6 Nov 2026 at 17:15: a
@@ -44,7 +49,7 @@ DIST="$REPO/dist"
 BIN="$DIST/Cores/$CORE/bitstream.rbf_r"
 FW="$DIST/Assets/pcecd/$CORE/pce_mpu_bios.bin"
 RECORD="$REPO/build/deployed.txt"
-BITSTREAM_NOT_BEFORE="2026-11-20 19:00"
+BITSTREAM_NOT_BEFORE="2026-11-29 06:50"
 [ -f "$BIN" ] || { echo "no $BIN - run tools/build.sh first"; exit 1; }
 
 VOL="" STATUS=0
@@ -139,8 +144,9 @@ cp "$FW" "$VOL/Assets/pcecd/$CORE/"
 cmp -s "$FW" "$VOL/Assets/pcecd/$CORE/pce_mpu_bios.bin" || { echo "the firmware on the card differs from the build"; exit 1; }
 echo "Copied the firmware, $(wc -c < "$FW" | tr -d ' ') bytes"
 
-# the system card, in the core's folder or common: looked for, never copied
-# (one slot for each name, as the Pocket looks for a slot's file by its one name)
+# the system card, in the core's folder or common: looked for, never copied. The names are
+# the core's folder's slots' (one for each, as the Pocket looks for a slot's file by its one
+# name), the same five the firmware looks for in common (app/pcecd.cpp's bios_names)
 cards=$(python3 -I -c '
 import json, sys
 print("\n".join(dict.fromkeys(s["filename"] for s in json.load(open(sys.argv[1]))["data"]["data_slots"] if s.get("filename", "").endswith(".pce"))))' "$DIST/Cores/$CORE/data.json")

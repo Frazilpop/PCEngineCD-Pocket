@@ -155,16 +155,21 @@ reg        ld_match;
 reg        ld_hu = 0;                   // the file's flag: a HuCard's
 wire [31:0] id_size = ld_hu ? hu_size : card_size;
 wire [31:0] id_sum  = ld_hu ? hu_sum : card_sum;
+// A disc's state with no system card loaded at all: the card is in common, which the firmware
+// reads itself once it runs (app/pcecd.cpp's pcecd_bios_common), and on a wake or a launch from a
+// Memory the file comes first. The Pocket launches a Memory with the files it was made with, and
+// the firmware takes common's first card by the same names, so the state is taken as this card's.
+wire        no_card = !ld_hu && card_size == 0;
 always @* begin
     case (ld_w[3:0])
         4'd0:    ld_match = ld_d == 16'h5043;       // PCSS
         4'd1:    ld_match = ld_d == 16'h5353;
         4'd2:    ld_match = ld_d == 16'h0001;       // the format's version
         4'd3:    ld_match = ld_d[0] == mb128_on && (ac_on || !ld_d[1]) && !ld_d[3] && (ld_d[4] || !hucard);
-        4'd6:    ld_match = ld_d == id_size[31:16];
-        4'd7:    ld_match = ld_d == id_size[15:0];
-        4'd8:    ld_match = ld_d == id_sum[31:16];
-        4'd9:    ld_match = ld_d == id_sum[15:0];
+        4'd6:    ld_match = no_card || ld_d == id_size[31:16];
+        4'd7:    ld_match = no_card || ld_d == id_size[15:0];
+        4'd8:    ld_match = no_card || ld_d == id_sum[31:16];
+        4'd9:    ld_match = no_card || ld_d == id_sum[15:0];
         default: ld_match = 1'b1;
     endcase
 end

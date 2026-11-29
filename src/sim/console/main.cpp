@@ -105,6 +105,7 @@ static long after_n;				// --after: the run ends that many whole frames after th
 static uint32_t snd_crc;
 static uint32_t snd_adpcm, snd_cdda;		// clocks of the frame with ADPCM, and CD audio, not silent
 static std::vector<uint8_t> card_bytes;
+static std::vector<uint8_t> common_card;	// the system card the firmware read from common (drive.cpp)
 
 void sim_tick(uint32_t n);
 
@@ -727,6 +728,25 @@ static void pocket_74a() {
   pb->clk_74a = 0; pb->eval();
 }
 
+// CORE_OUTPUT[6] (core_top.v): the firmware's read of the system card from common is the
+// system card's load, as the Pocket's own is above
+void sim_syscard_load(bool on) {
+  top->cart_download = on;
+  if (on) common_card.clear();
+  sim_tick(16);
+}
+
+void sim_card_words(const uint8_t *b, uint32_t length) {
+  for (uint32_t i = 0; i < length; i += 2) {
+    top->ioctl_dout = b[i] | (i + 1 < length ? b[i + 1] << 8 : 0);
+    top->ioctl_wr = 1;
+    sim_tick(8);
+    top->ioctl_wr = 0;
+    sim_tick(8);
+  }
+  common_card.insert(common_card.end(), b, b + length);
+}
+
 void sim_tick(uint32_t n) {
   for (uint32_t i = 0; i < n; i++) {
     if (pb) { pre_status = top->ss_status; pre_do = top->ss_do; }
@@ -967,8 +987,8 @@ int main(int argc, char **argv) {
   };
   std::vector<uint8_t> slot100;
   if (!disc_path.empty()) slot100 = load_file(disc_path, true);
-  std::vector<uint8_t> rom = load_file(card_path, false);
-  card_bytes = rom;
+  // --card none: no system card in the core's own folder, as on a card set up for 1.2.4
+  std::vector<uint8_t> rom = card_path == "none" ? std::vector<uint8_t>() : load_file(card_path, false);
   // the firmware's first look, before the console's reset is first let go (main.cpp's mainloop)
   bool is_hucard = drive_hucard_detect();
   if (!st_load.empty()) {
@@ -983,13 +1003,6 @@ int main(int argc, char **argv) {
     if (getenv("SIM_POCKET_BADSUM")) st_loaded[0x13] ^= 1;
     if (getenv("SIM_POCKET_ACFLAG")) st_loaded[7] |= 2;
     SS_WORDS = st_loaded.size() / 2;
-    uint32_t size = 0, sum = 0;
-    const std::vector<uint8_t> &id = (st_loaded[7] & 0x10) ? slot100 : rom;	// a HuCard's state names it
-    for (size_t i = 0; i + 1 < id.size(); i += 2) { size += 2; sum += id[i] << 8 | id[i + 1]; }
-    auto be32 = [&](int o) { return (uint32_t)st_loaded[o] << 24 | st_loaded[o + 1] << 16 | st_loaded[o + 2] << 8 | st_loaded[o + 3]; };
-    if (!pb && (memcmp(st_loaded.data(), "PCSS", 4) || st_loaded[4] || st_loaded[5] != 1 || be32(0x0C) != size || be32(0x10) != sum)) {
-      fprintf(stderr, "%s is not a state of this system card\n", st_load.c_str()); return 1;
-    }
   }
   if (pb && p_wake && !st_loaded.empty()) {
     // the Pocket's launch of a Memory, or a wake: the file written with its reset on, the
@@ -1000,6 +1013,22 @@ int main(int argc, char **argv) {
     p_loaded = true; pa = 0; pt = 0; pchunk_end = P_CHUNK; ps = P_WRITE;
     while (!pb->mpu_reset_n) sim_tick(100);
     sim_tick(CLK_HZ / 100 * 53);
+  }
+  // then, with no HuCard, its read of a system card from common when the core's folder has
+  // none: after a wake's file, as the firmware runs only once the Pocket has written it
+  if (!is_hucard) {
+    drive_bios_common();
+    if (!common_card.empty()) rom = common_card;
+  }
+  card_bytes = rom;
+  if (!st_loaded.empty()) {
+    uint32_t size = 0, sum = 0;
+    const std::vector<uint8_t> &id = (st_loaded[7] & 0x10) ? slot100 : rom;	// a HuCard's state names it
+    for (size_t i = 0; i + 1 < id.size(); i += 2) { size += 2; sum += id[i] << 8 | id[i + 1]; }
+    auto be32 = [&](int o) { return (uint32_t)st_loaded[o] << 24 | st_loaded[o + 1] << 16 | st_loaded[o + 2] << 8 | st_loaded[o + 3]; };
+    if (!pb && (memcmp(st_loaded.data(), "PCSS", 4) || st_loaded[4] || st_loaded[5] != 1 || be32(0x0C) != size || be32(0x10) != sum)) {
+      fprintf(stderr, "%s is not a state of this system card\n", st_load.c_str()); return 1;
+    }
   }
   top->hucard = is_hucard;
   top->core_reset = 0;

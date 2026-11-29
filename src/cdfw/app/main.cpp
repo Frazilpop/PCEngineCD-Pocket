@@ -81,6 +81,8 @@ void mainloop()
 	riscusleep(2000);
 	// A HuCard in slot 100 is read by the console from its first clock (pcecd.cpp)
 	core_set_hucard(pcecd_hucard_detect());
+	// with no system card in the core's own folder, one from common (pcecd.cpp); a HuCard needs none
+	if (!hucard) pcecd_bios_common();
 	core_reset(1); // Turns off all the resets via the HPS bus
   	// core_update_dataslots();
 	core_input_setup();

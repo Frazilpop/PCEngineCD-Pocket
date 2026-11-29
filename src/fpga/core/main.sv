@@ -284,8 +284,8 @@ module pce (
   wire [15:0] 	cdda_sl, cdda_sr, adpcm_s, psg_sl, psg_sr;
 
   pce_top #(LITE) pce_top (
-		.RESET					(reset | rom_download),
-		.COLD_RESET				(rom_download),
+		.RESET					(reset | load_reset),
+		.COLD_RESET				(load_reset),
 
 		.CLK						(clk_sys_42_95),
 
@@ -828,6 +828,10 @@ end
   reg [23:0] romwr_a;     // the system card's length
   reg [23:0] romwr_h;     // slot 100's
   wire rom_download = cart_download | hucard_download;
+  // a system card's load resets the console, but not one under the engine's hold: on a wake
+  // with the card in common, the firmware reads it after the state's words are in (core_top.v's
+  // CORE_OUTPUT[6]). The Pocket's own loads all come before a state's file.
+  wire load_reset = rom_download & ~ss_keep;
   wire [15:0] romwr_d = status[3] ?
 		{ ioctl_dout[8], ioctl_dout[9], ioctl_dout[10],ioctl_dout[11],ioctl_dout[12],ioctl_dout[13],ioctl_dout[14],ioctl_dout[15],
 		  ioctl_dout[0], ioctl_dout[1], ioctl_dout[2], ioctl_dout[3], ioctl_dout[4], ioctl_dout[5], ioctl_dout[6], ioctl_dout[7] }
@@ -1161,7 +1165,7 @@ end
   wire mb128_ram_din, mb128_ram_we, mb128_ram_dout;
 
   MB128 MB128 (
-      .reset(reset | rom_download),
+      .reset(reset | load_reset),
       .clk_sys(clk_sys_42_95),
 
       .i_Clk(mb128_ena & joy_out[1]),  // send only if MB128 enabled

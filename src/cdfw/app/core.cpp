@@ -78,6 +78,11 @@ void core_set_hucard(bool on)
 	hucard_bits = on ? OUTPUT_HUCARD : 0;
 	CORE_OUTPUT_REGISTOR() = core_output_bits(AFP_REGISTOR(1)) | state_bits | hucard_bits;
 }
+// held only over pcecd_bios_common's read, before the loop that rewrites the word starts
+void core_set_syscard_load(bool on)
+{
+	CORE_OUTPUT_REGISTOR() = core_output_bits(AFP_REGISTOR(1)) | state_bits | hucard_bits | (on ? OUTPUT_SYSCARD_LOAD : 0);
+}
 bool core_park_asked() { return CORE_INPUT_REGISTOR() & INPUT_PARK; }
 bool core_state_in() { return CORE_INPUT_REGISTOR() & INPUT_STATE_IN; }
 bool core_park_load() { return CORE_INPUT_REGISTOR() & INPUT_LOAD; }

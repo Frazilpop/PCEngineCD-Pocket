@@ -234,6 +234,8 @@ extern cue_t cue;
 extern bool bios_us;
 extern bool hucard;
 bool pcecd_hucard_detect();
+void pcecd_bios_common();	// the system card from common, when the core's folder has none
+void core_set_syscard_load(bool on);	// CORE_OUTPUT[6], over that read (core.cpp; the simulation's drive.cpp)
 
 
 void pcecd_poll();

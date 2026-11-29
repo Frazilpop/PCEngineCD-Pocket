@@ -51,6 +51,7 @@ typedef struct {
   bool bios_us;
   bool hucard;          // slot 100's file is a HuCard: the drive has no disc (pcecd.cpp)
   uint32_t bios_error;  // what reading the system card from the slot answered
+  bool bios_common;     // the system card was read from common by the firmware (pcecd.cpp)
   // save states (pcecd.cpp's park): parks asked of the drive, made, and asked but taken
   // back unmade; the last park's lateness in ms, from its ask seen in a wait on the card
   // (0 if seen at the top of a pass); the longest wait on the card in ms; loaded blocks

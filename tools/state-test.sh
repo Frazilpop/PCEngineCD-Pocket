@@ -43,7 +43,7 @@ if [ -z "$CARD" ]; then
   CARD=$B/test/card.pce; DISC="$B/test/Test Disc.cue"
 fi
 abs() { echo "$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"; }
-CARD=$(abs "$CARD"); [ -z "$DISC" ] || DISC=$(abs "$DISC")
+[ "$CARD" = none ] || CARD=$(abs "$CARD"); [ -z "$DISC" ] || DISC=$(abs "$DISC")	# none: the system card from common (sim.sh)
 [ -n "$NAME" ] || NAME=$(basename "${DISC:-$CARD}" | sed 's/\.[^.]*$//' | tr ' ' '_')_$F
 D=$PWD/build/state_test/$NAME
 if [ -n "$REUSE" ]; then [ -s "$D/state" ] || { echo "no saving run in $D to reuse"; exit 2; }; rm -rf "$D/load" "$D/resave"

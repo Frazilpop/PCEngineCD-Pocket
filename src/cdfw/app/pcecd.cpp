@@ -23,15 +23,17 @@ bool hucard = false;
 // loaded (cd_en 0: the console sees no CD unit). With no disc the region, the CD's
 // signature alone, is never read; it stays Core Settings', and "ALL DATA" isn't looked for.
 // Another disc is not taken: there is no system card in the console to play it.
+static dataslot_type game;		// slot 100's file as the Pocket names it, for pcecd_bios_common's path to common
+static bool game_named = false;
 bool pcecd_hucard_detect()
 {
-	static dataslot_type a;
 	bool error_enabled = file_error_enabled;
 	int error_code = file_error_code;
-	a.aft_dataslot = CUE_SLOT_FIRST;
+	game.aft_dataslot = CUE_SLOT_FIRST;
 	hucard = false;
-	if (!GetFileNameDataSlot(&a)) {
-		const char *name = a.aft_filename;
+	game_named = !GetFileNameDataSlot(&game);
+	if (game_named) {
+		const char *name = game.aft_filename;
 		size_t n = strlen(name);
 		hucard = (n > 4) && (name[n - 4] == '.') && ((name[n - 3] | 0x20) == 'p')
 		         && ((name[n - 2] | 0x20) == 'c') && ((name[n - 1] | 0x20) == 'e');
@@ -46,28 +48,33 @@ uint32_t poll_timer = 0;
 static uint8_t last_req = 0;	// the chips' count of events, as last seen (hps_ext.v's cd_req)
 static uint8_t adj = 0;
 	
+// The system card. The Pocket loads it itself from the core's own folder, one slot for each
+// card's name (1, 5 to 8, data.json's order), as it looks for a slot's file by its one name;
+// core_top.v's syscard_slots takes the first of these the Pocket found. With none there,
+// bios_common below reads one from common, where cards were kept before 1.2.3, on slot 101
+// before the disc is opened. common has no slots of its own in data.json: Pupdate fills
+// every slot that names a file, so a slot for common put a second copy of every card there,
+// listed beside the HuCards in the Game list (mattpannella/pupdate#549).
+#define BIOS_COMMON_SLOT 101
+static const char *const bios_names[] = { "bios_3_0_jap.pce", "bios_3_0_usa.pce", "bios_2_0_usa.pce", "bios_2_0_jap.pce", "bios_1_0_jap.pce" };
+static uint32_t common_size = 0;	// the card read from common, 0 if none was
+static bool common_us = false;
+
+static uint16_t bios_slot()
+{
+	static const uint16_t order[] = { 1, 5, 6, 7, 8 };
+	for (uint16_t slot : order)
+		if (dataslot_size_or_0(slot)) return slot;
+	return 0;
+}
+
 // A US system card has the words its Japanese one has in Japanese, and the drive
 // answers a US console's signature for it (cd.vhd's registers C5 to C7): MiSTer's
 // test, its whole file for "ALL DATA". The file is read with the scratch RAM the
 // CUE is about to be read into. An error here is not one the player needs to see.
-// The system card's slot: one for each card's name, as the Pocket looks for a slot's file
-// by its one name, first the core's own folder's (1, 5 to 8), then common's (4, 9 to 12),
-// where they were kept before 1.2.3, each in data.json's order. core_top.v's
-// syscard_slots loads the first of these the Pocket found, so the file read is the one
-// the console runs. 4 when there is none, as before.
-static uint16_t bios_slot()
-{
-	static const uint16_t order[] = { 1, 5, 6, 7, 8, 4, 9, 10, 11, 12 };
-	for (uint16_t slot : order)
-		if (dataslot_size_or_0(slot)) return slot;
-	return 4;
-}
-
-static bool bios_is_us()
+static bool bios_is_us(uint16_t slot, uint32_t size)
 {
 	const char *chunk = (const char *)(MAIN_SCRACH_ADDRESS_OFFSET + 0x200);
-	uint16_t slot = bios_slot();
-	uint32_t size = dataslot_size_or_0(slot);
 	bool error_enabled = file_error_enabled;
 	int error_code = file_error_code;
 	bool found = false;
@@ -84,6 +91,63 @@ static bool bios_is_us()
 	file_error_enabled = error_enabled;
 	file_error_code = error_code;
 	return found;
+}
+
+// Called once at the start, the console held in reset, after the Pocket's own loads, after
+// pcecd_hucard_detect and before the disc is opened (main.cpp), with slot 100's file not a
+// HuCard: with no system card in the core's own folder, the first of the five found in
+// common goes to 0x10000000, where the Pocket loads one itself. CORE_OUTPUT[6] is up over the whole read, so main.sv
+// writes it from the card's start, and its length and state_engine.sv's size and sum count
+// from there, as for the Pocket's load. A card that isn't there leaves no error: none
+// anywhere is a black screen, as before.
+void pcecd_bios_common()
+{
+	if (bios_slot()) return;
+	bool error_enabled = file_error_enabled;
+	int error_code = file_error_code;
+	uint32_t open_error = dataslot_open_error;
+	// common's folder, from slot 100's path as the Pocket gave it (GET_FILENAME): up to and
+	// with its "/common/", as the game is in common or a folder under it, so the path opened
+	// is in the Pocket's own form, whatever that is. "/Assets/pcecd/common/", the form a
+	// Memory's drive block was seen to hold, if the game's path has none.
+	static char path[sizeof(game.aft_filepath) + 20];
+	const char *common = game_named ? strstr(game.aft_filepath, "/common/") : nullptr;
+	size_t n = common ? (size_t)(common - game.aft_filepath) + 8 : 0;
+	if (n) memcpy(path, game.aft_filepath, n);
+	else n = strlen(strcpy(path, "/Assets/pcecd/common/"));
+	game.aft_dataslot = BIOS_COMMON_SLOT;
+	uint32_t size = 0;
+	for (const char *name : bios_names) {
+		strcpy(path + n, name);
+		if (!OpenFileNameDataSlot(&game, path) && game.aft_op_filesize) { size = game.aft_op_filesize; break; }
+	}
+	if (size > 0x40000) size = 0x40000;	// data.json's size_maximum for the card's own slots
+	// A wake's or a launched Memory's file comes before the firmware runs, and its words go
+	// into the SDRAM (the CD RAM) through the port the card's load takes: once the engine has
+	// matched its header (state_bridge.sv takes a disc's with no card loaded), its last word
+	// is waited for, 3 s at most. Its hold keeps the load's resets off the console (main.sv).
+	if (size && core_park_asked()) {
+		uint32_t until = RISCGetTimer2(3000);
+		while (core_park_asked() && !core_state_in() && !RISCCheckTimer2(until)) core_park_wait();
+		riscusleep(1000);
+	}
+	if (size) {
+		core_set_syscard_load(true);
+		riscusleep(100);
+		for (uint32_t at = 0; at < size; at += 0x8000) {
+			uint32_t len = (size - at < 0x8000) ? size - at : 0x8000;
+			drive_trace.bios_error = dataslot_read(BIOS_COMMON_SLOT, 0x10000000 + at, at, len);
+			if (drive_trace.bios_error) break;
+		}
+		riscusleep(1000);	// the loader's last words (data_loader.sv's FIFO) into the SDRAM
+		core_set_syscard_load(false);
+		common_size = size;
+		common_us = bios_is_us(BIOS_COMMON_SLOT, size);
+		drive_trace.bios_common = true;
+	}
+	file_error_enabled = error_enabled;
+	file_error_code = error_code;
+	dataslot_open_error = open_error;
 }
 
 // The player chose another disc in Core Settings. The tray opens once the console has
@@ -124,9 +188,10 @@ static void tray_poll()
 // The first reset of the drive loads the disc, as nothing else does
 static void first_load()
 {
-	drive_trace.bios_size = dataslot_size_or_0(bios_slot());
+	uint16_t slot = bios_slot();
+	drive_trace.bios_size = slot ? dataslot_size_or_0(slot) : common_size;
 	osd_trace_stage('s');
-	bios_us = bios_is_us();
+	bios_us = slot ? bios_is_us(slot, drive_trace.bios_size) : common_us;
 	drive_trace.bios_us = bios_us;
 	osd_trace_stage('c');
 	cue.Reset();

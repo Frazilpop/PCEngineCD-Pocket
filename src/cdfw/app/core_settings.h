@@ -19,6 +19,10 @@ static const uint32_t OUTPUT_PARKED = 0x8, OUTPUT_RESTORED = 0x10;
 // CORE_OUTPUT[5]: slot 100's file is a HuCard, which the console reads in place of the
 // system card (main.sv); set once, before the console's reset is first let go
 static const uint32_t OUTPUT_HUCARD = 0x20;
+
+// CORE_OUTPUT[6]: the firmware is reading the system card from common to 0x10000000 (pcecd.cpp's
+// pcecd_bios_common), the console held in reset; core_top.v takes it as the Pocket's own load
+static const uint32_t OUTPUT_SYSCARD_LOAD = 0x40;
 static const uint32_t INPUT_PARK = 0x10, INPUT_STATE_IN = 0x20, INPUT_LOAD = 0x40;
 
 static inline uint32_t core_output_bits(uint32_t settings)
