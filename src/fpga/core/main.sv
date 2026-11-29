@@ -719,7 +719,13 @@ module pce (
   wire skip_run_on = skip_run_enable & ~hucard;
   reg skip_run_black = 1;
   reg ss_blank_v = 0;
-  always @(posedge clk_mem_85_91) ss_blank_v <= ss_blank | held | (skip_run_on & skip_run_black);
+  // Overscan Hidden (Core Settings, 0x200) is MiSTer's line: pce_top's ReducedVBL low, so the
+  // VCE blanks 4 more lines at the top and 7 at the bottom, 231 of its 242. The line buffer takes
+  // the VDC's window and not the VCE's blanking, so on the Pocket the lines the VCE blanks are
+  // black here: the picture keeps its lines, its place and its scale, the hidden ones black, as
+  // the Analogizer's blanking (the VCE's own) hides them.
+  wire overscan_black = overscan_enable & vbl;
+  always @(posedge clk_mem_85_91) ss_blank_v <= ss_blank | held | (skip_run_on & skip_run_black) | overscan_black;
 
   assign {r1, g1, b1} = ss_blank_v ? 24'd0 :
                         raw_rgb_enable ? {{r, r, r[2:1]}, {g, g, g[2:1]}, {b, b, b[2:1]}} : pal_color;

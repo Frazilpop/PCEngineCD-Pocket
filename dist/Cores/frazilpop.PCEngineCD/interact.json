@@ -125,6 +125,17 @@
         "value": 1
       },
       {
+        "name": "Overscan Hidden",
+        "id": 84,
+        "type": "check",
+        "enabled": true,
+        "address": "0x00000200",
+        "persist": true,
+        "writeonly": true,
+        "defaultval": 0,
+        "value": 1
+      },
+      {
         "name": "Extra Sprites",
         "id": 67,
         "type": "check",

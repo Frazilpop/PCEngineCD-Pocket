@@ -41,7 +41,8 @@ int main()
 
 	// The Pocket shows only so many Core Settings lines: interact.json's, and one for each slot in
 	// data.json with bit 0 of its parameters (user-reloadable). With 18 the last, CD Debug, was
-	// out of sight (19 Nov 2026, 17 shown), so the menu is held to 16.
+	// out of sight (19 Nov 2026, 17 shown), so the menu was held to 16; Overscan made it 17
+	// (29 Nov 2026), the most the Pocket was seen to show, with CD Debug still the last.
 	{
 		std::ifstream d("../../../../dist/Cores/frazilpop.PCEngineCD/data.json");
 		std::stringstream ds;
@@ -54,9 +55,21 @@ int main()
 			size_t v = data.find_first_not_of(" \t:\"", data.find(':', at));
 			if (strtoul(data.c_str() + v, 0, 0) & 1) lines++;
 		}
-		if (lines > 16) { printf("WRONG %d lines in Core Settings, more than 16\n", lines); bad = 1; }
+		if (lines > 17) { printf("WRONG %d lines in Core Settings, more than 17\n", lines); bad = 1; }
 	}
 	if (json.find("\"CD Debug\"") == std::string::npos) { puts("WRONG CD Debug is out of the menu"); bad = 1; }
+	else if (json.find("\"id\"", json.find("\"CD Debug\"")) != json.rfind("\"id\"")) { puts("WRONG CD Debug isn't the last line"); bad = 1; }
+	// Overscan Hidden: core_top.v's overscan_enable, bit 0 of 0x200, a tick writing 1; off, 0, the
+	// default and the register's power-on value
+	{
+		size_t at = json.find("\"Overscan Hidden\"");
+		size_t end = at == std::string::npos ? at : json.find("}", at);
+		std::string o = at == std::string::npos ? "" : json.substr(at, end - at);
+		if (o.find("\"type\": \"check\"") == std::string::npos || o.find("\"0x00000200\"") == std::string::npos
+		    || o.find("\"defaultval\": 0") == std::string::npos || o.find("\"value\": 1") == std::string::npos) {
+			puts("WRONG Overscan Hidden isn't a tick at 0x200 bit 0, off by default, 1 when ticked"); bad = 1;
+		}
+	}
 
 	is(core_output_bits(0), 0, "nothing set");
 	is(core_output_bits(SETTING_MB128), OUTPUT_MB128, "Memory Base 128 alone reaches the chip");
