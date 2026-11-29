@@ -22,7 +22,7 @@ You will need an Analogue Pocket on firmware 2.3 or later. No game data or syste
 3. Copy your discs into `Assets/pcecd/common/` as `.cue` and `.bin` files.
 4. On the Pocket: openFPGA → PC Engine CD, then pick a disc's `.cue` (or a HuCard's `.pce`, see below).
 
-A system card in `Assets/pcecd/common/` will also work, but it shows up in the game list. Move it to `Assets/pcecd/frazilpop.PCEngineCD/` if you want the list to only show games.
+A system card in `Assets/pcecd/common/` will also work, but it shows up in the game list. You can move it to `Assets/pcecd/frazilpop.PCEngineCD/` if you want the list to only show games. If the card is present in both locations, the core will use the one in `Assets/pcecd/frazilpop.PCEngineCD/`.
 
 Saves are stored in `Saves/pcecd`.
 
