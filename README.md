@@ -68,6 +68,7 @@ not an issue.
 | **Button I Turbo** | Off, Slow or Fast: X is button I, pressed over and over while it's held at a Slow or Fast speed |
 | **Button II Turbo** | the same for button II on Y |
 | **Use Turbo Tap** | the Turbo Tap, the console's adapter for more game pads. With it on, the Dock's second to fourth controllers play as players 2 to 4. With it off, only the first controller is used. |
+| **Overscan Hidden** | Off by default. Ticked, it blacks out the 4 lines at the top of the picture and the 7 at the bottom, where some games leave stray tiles (e.g. Legend of Hero Tonma). |
 | **Extra Sprites** | draws more sprites on a line than the console can, for less flicker. Note that some games hide things with the limit on purpose. |
 | **Raw RGB Color** | the console's colours as they are, without the core's colour palette |
 | **Audio Boost** | Off, 2x or 4x – volume boost with a compressor applied so the loudest parts don't clip |

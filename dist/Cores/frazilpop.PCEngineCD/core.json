@@ -7,8 +7,8 @@
       "description": "PC Engine CD for the Analogue Pocket with save states",
       "author": "frazilpop",
       "url": "https://github.com/Frazilpop/PCEngineCD-Pocket",
-      "version": "1.2.4",
-      "date_release": "2026-11-29"
+      "version": "1.2.5",
+      "date_release": "2026-12-01"
     },
     "framework": {
       "target_product": "Analogue Pocket",
