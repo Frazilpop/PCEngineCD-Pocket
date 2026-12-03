@@ -6,7 +6,7 @@
 //   Vsim_top --card FILE [--disc CUE] [--out DIR] [--frames N] [--every K] [--save 100,200]
 //            [--press F:buttons[:N] ...] [--arcade] [--change F:CUE ...] [--reset F ...]
 //            [--mb128] [--save-in FILE] [--save-out FILE] [--press-file FILE] [--skip-run]
-//            [--overscan-hidden]
+//            [--overscan-hidden] [--composite-blend]
 //            [--state-save F FILE] [--state-load FILE [--load-at F] [--resave FILE]]
 //            built with SIM_VFLAGS=-DANZ (tools/anz-test.sh), the Analogizer:
 //            [--anz F:WORD ...] [--anz-pad TYPE] [--anz-press F:PAD:buttons[:N] ...] [--anz-dump]
@@ -86,6 +86,7 @@ static uint32_t save_loaded;
 static bool mb128_on;
 static bool skip_run;				// the Skip the Run screen setting
 static bool overscan_hidden;			// Overscan Hidden ticked
+static bool composite_blend;			// the Picture list on Composite Blend
 static bool set_ac, set_mb128;		// the Arcade System and MB128 settings, as CORE_OUTPUT has them once the firmware runs
 static int mb128_state;
 
@@ -883,6 +884,7 @@ int main(int argc, char **argv) {
     else if (a == "--mb128") mb128_on = true;
     else if (a == "--skip-run") skip_run = true;
     else if (a == "--overscan-hidden") overscan_hidden = true;
+    else if (a == "--composite-blend") composite_blend = true;
     else if (a == "--press-file") press_file = next();
     else if (a == "--save-in") save_in = next();
     else if (a == "--save-out") save_out = next();
@@ -933,6 +935,7 @@ int main(int argc, char **argv) {
   top = new Vsim_top;
   top->skip_run = skip_run;
   top->overscan_hidden = overscan_hidden;
+  top->composite_blend = composite_blend;
   if (pb) {
     if (const char *v = getenv("SIM_POCKET_PERIOD")) P_PERIOD = atoi(v);
     if (const char *v = getenv("SIM_POCKET_CHUNK")) P_CHUNK = atoi(v);

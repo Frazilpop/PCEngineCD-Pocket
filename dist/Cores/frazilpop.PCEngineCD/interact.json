@@ -147,15 +147,32 @@
         "value": 1
       },
       {
-        "name": "Raw RGB Color",
-        "id": 68,
-        "type": "check",
+        "name": "Picture",
+        "id": 85,
+        "type": "list",
         "enabled": true,
         "address": "0x00000208",
         "persist": true,
         "writeonly": true,
         "defaultval": 0,
-        "value": 1
+        "options": [
+          {
+            "name": "Original",
+            "value": 0
+          },
+          {
+            "name": "Composite Blend",
+            "value": 2
+          },
+          {
+            "name": "Raw RGB",
+            "value": 1
+          },
+          {
+            "name": "Raw RGB + Blend",
+            "value": 3
+          }
+        ]
       },
       {
         "name": "Audio Boost",

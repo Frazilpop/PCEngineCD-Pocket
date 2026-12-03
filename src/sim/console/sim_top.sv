@@ -17,6 +17,7 @@ module sim_top (
 	input  logic mb128_en,
 	input  logic skip_run,
 	input  logic overscan_hidden,		// Overscan Hidden, core_top.v's overscan_enable (0x200 bit 0)
+	input  logic composite_blend,		// the Picture list's Composite Blend, core_top.v's composite_blend (0x208 bit 1)
 
 	// the save slot, as core_top.v's data_loader and data_unloader give it to main.sv
 	input  logic save_download,
@@ -179,6 +180,7 @@ module sim_top (
 		.overscan_enable(overscan_hidden),
 		.extra_sprites_enable(1'b0),
 		.raw_rgb_enable(1'b0),
+		.composite_blend(composite_blend),
 		.mb128_enable(mb128_en),
 		.skip_run_enable(skip_run),
 		.cd_audio_boost(1'b0),

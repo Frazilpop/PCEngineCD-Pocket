@@ -25,7 +25,9 @@ system card does and asks the drive what a game's boot does:
   to its end, so the sound of it is in the WAV for one run to be compared with another;
 - Populous's 32K of cartridge RAM: 0x1F26 of the card spells POPULOUS, which main.sv looks
   for, and the RAM takes a pattern, mirrors and keeps apart;
-- the pad: RUN appears at the bottom of the screen while Run is held.
+- the pad: RUN appears at the bottom of the screen while Run is held;
+- a band of one-dot dither, white and blue in a checkerboard, on rows 21 and 22, which
+  Composite Blend mixes to a flat light blue.
 
 The backdrop turns green when every check has passed and stays red if one fails, so the
 first pixel of each line of frames.txt says how it went (tools/sim.sh looks). The line for
@@ -262,6 +264,7 @@ def build(total, sound=False, dot=0):
     a.sta_a(0x0402); a.sta_a(0x0403)
     a.lda(0x38); a.sta_a(0x0404); a.lda(0x00); a.sta_a(0x0405)    # colour 0: red (G 0, R 7, B 0)
     a.lda(0xFF); a.sta_a(0x0404); a.lda(0x01); a.sta_a(0x0405)    # colour 1: white
+    a.lda(0x07); a.sta_a(0x0404); a.lda(0x00); a.sta_a(0x0405)    # colour 2: blue, the dither's other dot
     a.lda(0x00); a.sta_a(0x0402); a.lda(0x01); a.sta_a(0x0403)    # sprite colours
     a.lda(0x00); a.sta_a(0x0404); a.sta_a(0x0405)
     a.lda(0xF8); a.sta_a(0x0404); a.lda(0x01); a.sta_a(0x0405)    # yellow
@@ -275,7 +278,7 @@ def build(total, sound=False, dot=0):
         a.st0(reg); a.st1(val & 0xFF); a.st2(val >> 8)
     # the tiles, at VRAM 0x1000: a glyph's tile is 0x100 + its place in CHARS
     a.st0(0); a.st1(0x00); a.st2(0x10); a.st0(2)
-    a.tia('font', 0x0002, 32 * len(CHARS))
+    a.tia('font', 0x0002, 32 * (len(CHARS) + 1))     # and the dither's tile after the glyphs
     # the sprite's pattern, 16 x 16 solid colour 1, at VRAM 0x2000
     a.st0(0); a.st1(0x00); a.st2(0x20); a.st0(2)
     a.ldx(16)
@@ -295,6 +298,14 @@ def build(total, sound=False, dot=0):
     a.st1(0x00); a.st2(0x01)
     a.dex(); a.bne('bat2')
     a.dey(); a.bne('bat1')
+    # the dither band: rows 21 and 22, columns 2 to 29
+    for row in (21, 22):
+        at = row * 32 + 2
+        a.st0(0); a.st1(at & 0xFF); a.st2(at >> 8); a.st0(2)
+        a.ldx(28)
+        a.label(f'dither{row}')
+        a.st1(len(CHARS) & 0xFF); a.st2(0x01 + (len(CHARS) >> 8))
+        a.dex(); a.bne(f'dither{row}')
     # the sprite table, at VRAM 0x7F00: sprite 0 in the bottom band, the rest off
     a.st0(0); a.st1(0x00); a.st2(0x7F); a.st0(2)
     a.st1(0x00); a.st2(0x01)                    # y: 256, the screen's 192
@@ -795,6 +806,10 @@ def build(total, sound=False, dot=0):
         for y in range(8):
             a.db(rows[y], 0)
         a.db(*[0] * 16)
+    # the dither: colours 1 and 2 on alternate dots, each line the other way round
+    for y in range(8):
+        a.db(0xAA, 0x55) if y % 2 == 0 else a.db(0x55, 0xAA)
+    a.db(*[0] * 16)
 
     a.link()
     code = bytes(a.b)

@@ -412,8 +412,10 @@ parameter CMD_REG_ADDRESS 			= 8'hf8;
         16'h0204: begin
           extra_sprites_enable <= bridge_wr_data[0];
         end
+        // the Picture list: bit 0 Raw RGB Color, bit 1 Composite Blend
         16'h0208: begin
           raw_rgb_enable <= bridge_wr_data[0];
+          composite_blend <= bridge_wr_data[1];
         end
         16'h0300: begin
           master_audio_boost <= bridge_wr_data[1:0];
@@ -930,6 +932,7 @@ MPU_AFP_CORE #(
   reg overscan_enable = 0;
   reg extra_sprites_enable = 0;
   reg raw_rgb_enable = 0;
+  reg composite_blend = 0;
   wire mb128_enable = CORE_OUTPUT[2];  // the firmware's, as it sizes the save from the same setting
 
   reg cd_audio_boost = 0;
@@ -949,6 +952,7 @@ MPU_AFP_CORE #(
   wire overscan_enable_s;
   wire extra_sprites_enable_s;
   wire raw_rgb_enable_s;
+  wire composite_blend_s;
   wire mb128_enable_s;
 
   wire cd_audio_boost_s;
@@ -956,7 +960,7 @@ MPU_AFP_CORE #(
   wire [1:0] master_audio_boost_s;
 
   synch_3 #(
-      .WIDTH(15)
+      .WIDTH(16)
   ) settings_s (
       {
         turbo_tap_enable,
@@ -967,6 +971,7 @@ MPU_AFP_CORE #(
         overscan_enable,
         extra_sprites_enable,
         raw_rgb_enable,
+        composite_blend,
         mb128_enable,
         cd_audio_boost,
         adpcm_audio_boost,
@@ -981,6 +986,7 @@ MPU_AFP_CORE #(
         overscan_enable_s,
         extra_sprites_enable_s,
         raw_rgb_enable_s,
+        composite_blend_s,
         mb128_enable_s,
         cd_audio_boost_s,
         adpcm_audio_boost_s,
@@ -1173,6 +1179,7 @@ MPU_AFP_CORE #(
       .overscan_enable(overscan_enable_s),
       .extra_sprites_enable(extra_sprites_enable_s),
       .raw_rgb_enable(raw_rgb_enable_s),
+      .composite_blend(composite_blend_s),
 
       .mb128_enable(mb128_enable_s),
       .skip_run_enable(skip_run_enable_s),

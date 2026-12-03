@@ -15,6 +15,8 @@ bash tools/sim.sh --card CARD --disc CUE --change 900:/full/path/Other.cue --res
 bash tools/sim.sh --card CARD --disc CUE --mb128 --save-in in.sav --save-out out.sav   # the Memory Base 128 setting; the Save slot through its real path
 bash tools/sim.sh --card CARD --disc CUE --skip-run   # the Skip the Run screen setting: no --press needed to get past the title
 bash tools/sim.sh --card CARD --disc CUE --overscan-hidden   # Overscan Hidden ticked: the VCE's hidden lines black, the frame's size the same
+bash tools/sim.sh --card CARD --disc CUE --composite-blend   # Picture on Composite Blend: each dot the mean of itself and the one before
+python3 -I src/sim/console/check_blend.py OFF ON [BEFORE]  # two runs with --every 1, the blend off and on: every dot as the blend says
 bash tools/sim.sh --card none --disc CUE ...          # no system card in the core's folder: the firmware reads one from common, the CUE's
                                                    # path up to "/common/", or /Assets/pcecd/common/ under SIM_CARD_ROOT (pcecd.cpp)
 bash tools/mb128-test.sh                           # the repo's MB128 card against each kind of save, checked; five runs, about three minutes

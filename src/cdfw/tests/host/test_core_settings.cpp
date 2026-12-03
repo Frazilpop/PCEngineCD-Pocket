@@ -71,6 +71,30 @@ int main()
 		}
 	}
 
+	// The Picture list (3 Dec 2026): Raw RGB Color's tick and Composite Blend in one line, as the
+	// menu was full. core_top.v's 0x208: bit 0 raw_rgb_enable, bit 1 composite_blend; off, 0, the
+	// default and both registers' power-on value. A new id, as Raw RGB Color's 68 was a tick.
+	{
+		if (json.find("\"Raw RGB Color\"") != std::string::npos) { puts("WRONG Raw RGB Color is a line of its own again"); bad = 1; }
+		size_t at = json.find("\"Picture\"");
+		size_t end = at == std::string::npos ? at : json.find("]", at);
+		std::string o = at == std::string::npos ? "" : json.substr(at, end - at);
+		if (o.find("\"type\": \"list\"") == std::string::npos || o.find("\"0x00000208\"") == std::string::npos
+		    || o.find("\"defaultval\": 0") == std::string::npos || o.find("\"id\": 68,") != std::string::npos) {
+			puts("WRONG Picture isn't a list at 0x208, off by default, with an id of its own"); bad = 1;
+		}
+		static const struct { const char *name; uint32_t value; } want[] = {
+			{"Original", 0}, {"Composite Blend", 2}, {"Raw RGB", 1}, {"Raw RGB + Blend", 3}};
+		size_t from = 0;	// in the order the Pocket lists them
+		for (auto &w : want) {
+			size_t n = o.find(std::string("\"") + w.name + "\"", from);
+			if (n == std::string::npos) { printf("WRONG Picture has no option %s, in its place\n", w.name); bad = 1; continue; }
+			size_t v = o.find("\"value\"", n);
+			is(strtoul(o.c_str() + o.find(':', v) + 1, 0, 0), w.value, w.name);
+			from = n + 1;
+		}
+	}
+
 	is(core_output_bits(0), 0, "nothing set");
 	is(core_output_bits(SETTING_MB128), OUTPUT_MB128, "Memory Base 128 alone reaches the chip");
 	is(core_output_bits(SETTING_ARCADE), OUTPUT_ARCADE, "Arcade System alone reaches the chip");

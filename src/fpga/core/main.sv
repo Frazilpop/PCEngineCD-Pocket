@@ -70,6 +70,7 @@ module pce (
     input wire overscan_enable,
     input wire extra_sprites_enable,
     input wire raw_rgb_enable,
+    input wire composite_blend,
 
     input wire mb128_enable,
     input wire skip_run_enable,
@@ -743,14 +744,43 @@ module pce (
       .HBlank_in(hbl),
       .VBlank_in(vbl),
 
-      .R_out(video_r),
-      .G_out(video_g),
-      .B_out(video_b),
+      .R_out(mix_r),
+      .G_out(mix_g),
+      .B_out(mix_b),
       .HSync_out(hsync),
       .VSync_out(vsync),
       .HBlank_out(hblank),
       .VBlank_out(vblank)
   );
+
+  // Composite Blend (Core Settings' Picture list, bit 1 of 0x208): each dot the mean of itself
+  // and the dot before it, as a composite TV softens it, so dithered see-through effects mix as
+  // they were drawn to. Kitrinx's cofi.sv's blend, a dot's left neighbour black after the
+  // blanking, but not registered as cofi is: the dot reaches the line buffer and the Analogizer
+  // at the clock it always has, so the line buffer's border delays still take the VDC's dots, and
+  // with the setting off the picture is color_mix's, untouched. Taken on the console's own dots,
+  // so it is one dot wide at 5.37, 7.16 and 10.74 MHz alike.
+  wire [7:0] mix_r, mix_g, mix_b;
+  reg  [7:0] last_r = 0, last_g = 0, last_b = 0;
+  reg        last_blank = 1;
+  always @(posedge clk_mem_85_91) if (ce_pix) begin
+    last_r <= mix_r;
+    last_g <= mix_g;
+    last_b <= mix_b;
+    last_blank <= hblank;
+  end
+
+  function [7:0] blend(input [7:0] last, input [7:0] now, input last_blank);
+    reg [8:0] sum;
+    begin
+      sum = {1'b0, now} + (last_blank ? 9'd0 : {1'b0, last});
+      blend = sum[8:1];
+    end
+  endfunction
+
+  assign video_r = composite_blend ? blend(last_r, mix_r, last_blank) : mix_r;
+  assign video_g = composite_blend ? blend(last_g, mix_g, last_blank) : mix_g;
+  assign video_b = composite_blend ? blend(last_b, mix_b, last_blank) : mix_b;
 
   ////////////////////////////  AUDIO  ///////////////////////////////////
 

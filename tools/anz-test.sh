@@ -18,6 +18,8 @@
 #           Analogizer off and one with a PlayStation pad leave the Pocket's controls
 #
 # Builds in build/sim_anz (SIM_VFLAGS=-DANZ) and build/sim; runs into build/anz/<run>.
+# ANZ_ARGS: more of tools/sim.sh's arguments for the Analogizer's runs, a setting such as
+# --overscan-hidden or --composite-blend, which the Analogizer has to show as the Pocket does.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 B=$PWD/build/sim_anz
@@ -35,7 +37,7 @@ word() {  # video, then optional: snac type, assignment, the Pocket's screen bla
 sim_anz() {  # out, then the run's arguments
   local out=$1; shift
   mkdir -p "$O/$out"
-  SIM_BUILD=$B SIM_OUT=$O/$out SIM_VFLAGS=-DANZ NO_BUILD=1 bash tools/sim.sh "$@" > "$O/$out/log.txt" 2>&1
+  SIM_BUILD=$B SIM_OUT=$O/$out SIM_VFLAGS=-DANZ NO_BUILD=1 bash tools/sim.sh "$@" ${ANZ_ARGS:-} > "$O/$out/log.txt" 2>&1
 }
 
 run_nofile() {
