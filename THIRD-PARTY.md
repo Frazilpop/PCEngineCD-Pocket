@@ -41,6 +41,9 @@ The adapter module of RndMnkIII's [Analogizer](https://github.com/RndMnkIII/Anal
 ### Intel's generated IP
 The PLL (`mf_pllbase*`), the MPU's RAMs and FIFOs and the CD FIFOs above are made by Quartus's IP wizards, © Intel Corporation, under Intel's terms in each file's header: for use in Intel devices.
 
+### Kitrinx's composite blend
+Composite Blend in `main.sv` is the blend of Kitrinx's `cofi.sv`, as MiSTer's Genesis core and others carry it: each dot the mean of itself and the one before it, black before a line's first. It is written again in `main.sv`, without `cofi`'s output register, so the picture keeps its timing; no file of it is in the tree. `cofi.sv` names no licence and is published as part of MiSTer's GPL projects.
+
 ### This core's own
 `state_engine.sv`, `state_bridge.sv`, `mb128_psram.sv`, `adpcm_psram.sv`, `pocket_analogizer.sv`, and the rest of `core_top.v`, `main.sv` and the firmware's changes since 0.2.3: GPL-3.0, as the whole.
 
