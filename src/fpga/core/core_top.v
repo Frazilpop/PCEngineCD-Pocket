@@ -412,7 +412,7 @@ parameter CMD_REG_ADDRESS 			= 8'hf8;
         16'h0204: begin
           extra_sprites_enable <= bridge_wr_data[0];
         end
-        // the Picture list: bit 0 Raw RGB Color, bit 1 Composite Blend
+        // bit 1 the Composite Blend tick; bit 0 Raw RGB Color, out of the menu, so always 0
         16'h0208: begin
           raw_rgb_enable <= bridge_wr_data[0];
           composite_blend <= bridge_wr_data[1];

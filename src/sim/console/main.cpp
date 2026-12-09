@@ -86,7 +86,7 @@ static uint32_t save_loaded;
 static bool mb128_on;
 static bool skip_run;				// the Skip the Run screen setting
 static bool overscan_hidden;			// Overscan Hidden ticked
-static bool composite_blend;			// the Picture list on Composite Blend
+static bool composite_blend;			// the Composite Blend tick
 static bool set_ac, set_mb128;		// the Arcade System and MB128 settings, as CORE_OUTPUT has them once the firmware runs
 static int mb128_state;
 

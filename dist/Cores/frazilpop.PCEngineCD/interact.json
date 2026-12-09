@@ -147,32 +147,15 @@
         "value": 1
       },
       {
-        "name": "Picture",
-        "id": 85,
-        "type": "list",
+        "name": "Composite Blend",
+        "id": 86,
+        "type": "check",
         "enabled": true,
         "address": "0x00000208",
         "persist": true,
         "writeonly": true,
         "defaultval": 0,
-        "options": [
-          {
-            "name": "Original",
-            "value": 0
-          },
-          {
-            "name": "Composite Blend",
-            "value": 2
-          },
-          {
-            "name": "Raw RGB",
-            "value": 1
-          },
-          {
-            "name": "Raw RGB + Blend",
-            "value": 3
-          }
-        ]
+        "value": 2
       },
       {
         "name": "Audio Boost",

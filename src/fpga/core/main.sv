@@ -753,7 +753,7 @@ module pce (
       .VBlank_out(vblank)
   );
 
-  // Composite Blend (Core Settings' Picture list, bit 1 of 0x208): each dot the mean of itself
+  // Composite Blend (Core Settings' tick, bit 1 of 0x208): each dot the mean of itself
   // and the dot before it, as a composite TV softens it, so dithered see-through effects mix as
   // they were drawn to. Kitrinx's cofi.sv's blend, a dot's left neighbour black after the
   // blanking, but not registered as cofi is: the dot reaches the line buffer and the Analogizer
